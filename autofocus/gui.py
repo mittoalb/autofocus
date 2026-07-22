@@ -354,7 +354,9 @@ def grab_image(det_pv, prev_uid=None, min_elapsed=0.0, timeout=5.0):
     return None, prev_uid
 
 
-def caget_float(pv, timeout=3.0):
+def caget_float(pv, timeout=0.5):
+    """Short-timeout caget. 0.5 s keeps the UI responsive when a PV doesn't
+    exist — worst case ~1.5 s hang for all 3 motor reads instead of 9 s."""
     if epics is None:
         return None
     try:
@@ -591,11 +593,11 @@ class AutofocusGui(QtWidgets.QMainWindow):
         self._grab_uid = None
 
         self._build_ui()
-        self._refresh_readbacks()
-
-        self._readback_timer = QtCore.QTimer(self)
-        self._readback_timer.timeout.connect(self._refresh_readbacks)
-        self._readback_timer.start(1500)
+        # No auto-refresh of motor readbacks: with unreachable PVs each
+        # caget blocks for its timeout and freezes the GUI on open. The
+        # user can hit "Refresh" on the Optimize tab when they know the
+        # PVs are set correctly.
+        self._readback_timer = None
 
     # ── UI ──────────────────────────────────────────────────────────────
     def _build_ui(self):
@@ -621,6 +623,17 @@ class AutofocusGui(QtWidgets.QMainWindow):
             box.setLayout(gl)
             rb_row.addWidget(box)
             self._rb_labels[key] = lbl
+        # Manual refresh — no auto-polling to avoid hangs on unreachable PVs.
+        refresh_col = QtWidgets.QVBoxLayout()
+        self.refresh_btn = QtWidgets.QPushButton("Refresh")
+        self.refresh_btn.setToolTip(
+            "Read the motor RBV PVs once. No auto-polling — hitting this on "
+            "unset PVs blocks briefly per missing PV."
+        )
+        self.refresh_btn.clicked.connect(self._refresh_readbacks)
+        refresh_col.addWidget(self.refresh_btn)
+        refresh_col.addStretch()
+        rb_row.addLayout(refresh_col)
         v.addLayout(rb_row)
 
         # Live image + metric (background/foreground set globally in __init__)

@@ -39,6 +39,94 @@ SETTINGS_DIR = os.path.expanduser("~/.autofocus")
 SETTINGS_FILE = os.path.join(SETTINGS_DIR, "settings.json")
 
 
+# Pystream-matching dark theme (copied from pystream.py::_apply_dark_theme
+# so the autofocus GUI looks consistent when launched from the toolbar).
+DARK_STYLESHEET = """
+    QMainWindow, QWidget {
+        background-color: #1a1a1a;
+        color: #e0e0e0;
+    }
+    QPushButton {
+        background-color: #2d2d2d;
+        color: #e0e0e0;
+        padding: 6px 12px;
+        border: 1px solid #404040;
+        border-radius: 3px;
+    }
+    QPushButton:hover {
+        background-color: #3a3a3a;
+        border: 1px solid #505050;
+    }
+    QPushButton:pressed {
+        background-color: #252525;
+    }
+    QPushButton:disabled {
+        background-color: #202020;
+        color: #606060;
+        border: 1px solid #303030;
+    }
+    QPushButton:checked {
+        background-color: #1e5a8e;
+        border: 1px solid #2980b9;
+    }
+    QLineEdit, QPlainTextEdit, QTextEdit {
+        background-color: #2d2d2d;
+        color: #e0e0e0;
+        padding: 4px 8px;
+        border: 1px solid #404040;
+        border-radius: 3px;
+    }
+    QLabel {
+        color: #e0e0e0;
+    }
+    QGroupBox {
+        color: #e0e0e0;
+        border: 1px solid #404040;
+        border-radius: 5px;
+        margin-top: 12px;
+        padding-top: 12px;
+        font-weight: bold;
+    }
+    QGroupBox::title {
+        subcontrol-origin: margin;
+        left: 10px;
+        padding: 0 5px;
+    }
+    QTabWidget::pane {
+        border: 1px solid #404040;
+        background-color: #1a1a1a;
+    }
+    QTabBar::tab {
+        background-color: #2d2d2d;
+        color: #e0e0e0;
+        padding: 6px 14px;
+        border: 1px solid #404040;
+        border-bottom: none;
+        border-top-left-radius: 3px;
+        border-top-right-radius: 3px;
+    }
+    QTabBar::tab:selected {
+        background-color: #1e5a8e;
+        color: #ffffff;
+    }
+    QTabBar::tab:hover:!selected {
+        background-color: #3a3a3a;
+    }
+    QCheckBox { color: #e0e0e0; spacing: 5px; }
+    QCheckBox::indicator {
+        width: 16px; height: 16px;
+        border: 1px solid #404040; border-radius: 3px;
+        background-color: #2d2d2d;
+    }
+    QCheckBox::indicator:checked {
+        background-color: #2980b9;
+        border: 1px solid #3a95d8;
+    }
+    QFormLayout QLabel { color: #e0e0e0; }
+    QSplitter::handle { background-color: #2d2d2d; }
+"""
+
+
 DEFAULTS = {
     # Motor PVs — placeholders. Set to real PVs on the PVs tab.
     "focal_pv":     "32id:m5",
@@ -490,6 +578,11 @@ class AutofocusGui(QtWidgets.QMainWindow):
         super().__init__(parent)
         self.setWindowTitle("Autofocus — 32-ID TXM")
         self.resize(1200, 800)
+        self.setStyleSheet(DARK_STYLESHEET)
+
+        # Match pystream's plot styling — dark canvas, light lines/axes.
+        pg.setConfigOption("background", "#1a1a1a")
+        pg.setConfigOption("foreground", "#e0e0e0")
 
         self.cfg = dict(DEFAULTS)
         self._load_settings()
@@ -530,9 +623,7 @@ class AutofocusGui(QtWidgets.QMainWindow):
             self._rb_labels[key] = lbl
         v.addLayout(rb_row)
 
-        # Live image + metric
-        pg.setConfigOption("background", "w")
-        pg.setConfigOption("foreground", "k")
+        # Live image + metric (background/foreground set globally in __init__)
         self.image_view = pg.ImageView()
         self.image_view.ui.roiBtn.hide()
         self.image_view.ui.menuBtn.hide()
@@ -577,9 +668,8 @@ class AutofocusGui(QtWidgets.QMainWindow):
         self.log_view = QtWidgets.QPlainTextEdit()
         self.log_view.setReadOnly(True)
         self.log_view.setMaximumBlockCount(2000)
-        self.log_view.setStyleSheet(
-            "font-family: monospace; background-color: #111; color: #eee;"
-        )
+        # Keep monospace but let the theme's dark background take over.
+        self.log_view.setStyleSheet("font-family: monospace;")
         v.addWidget(self.log_view, stretch=1)
         return page
 
