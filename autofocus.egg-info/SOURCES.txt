@@ -1,0 +1,10 @@
+README.md
+pyproject.toml
+autofocus/__init__.py
+autofocus/gui.py
+autofocus.egg-info/PKG-INFO
+autofocus.egg-info/SOURCES.txt
+autofocus.egg-info/dependency_links.txt
+autofocus.egg-info/entry_points.txt
+autofocus.egg-info/requires.txt
+autofocus.egg-info/top_level.txt

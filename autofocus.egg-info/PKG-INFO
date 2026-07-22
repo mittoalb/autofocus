@@ -1,0 +1,71 @@
+Metadata-Version: 2.4
+Name: autofocus
+Version: 0.1.0
+Summary: 3-motor focus optimizer for the 32-ID TXM (focal distance + pitch + yaw)
+Author-email: Alberto Mittone <amittone@anl.gov>
+License: MIT
+Keywords: autofocus,txm,32-ID,aps,beamline,epics
+Classifier: Development Status :: 3 - Alpha
+Classifier: Intended Audience :: Science/Research
+Classifier: License :: OSI Approved :: MIT License
+Classifier: Programming Language :: Python :: 3
+Classifier: Programming Language :: Python :: 3.8
+Classifier: Programming Language :: Python :: 3.9
+Classifier: Programming Language :: Python :: 3.10
+Requires-Python: >=3.8
+Description-Content-Type: text/markdown
+Requires-Dist: numpy>=1.21
+Requires-Dist: PyQt5>=5.15
+Requires-Dist: pyqtgraph>=0.13
+Requires-Dist: pyepics>=3.5
+Requires-Dist: pvapy>=5.0
+
+# Autofocus (32-ID TXM)
+
+Standalone PyQt5 GUI that auto-focuses the 32-ID TXM by coordinate-
+descent optimization over three motors:
+
+- **Focal distance** — translation along the optical axis
+- **Focus pitch** — rotation, axis outside the FOV
+- **Focus yaw** — rotation, axis outside the FOV
+
+Because the pitch/yaw axes are off-FOV, moving them shifts the image
+across the sensor. The optimizer neutralizes this by phase-correlating
+each new frame against a per-sweep reference and computing the focus
+metric on the co-registered overlap region only.
+
+## Install
+
+```bash
+cd /home/beams0/AMITTONE/Software/autofocus
+pip install -e .
+```
+
+## Run
+
+```bash
+autofocus-gui
+# or:
+python -m autofocus.gui
+```
+
+pystream users: the *Autofocus* button on the bl32ID toolbar launches
+this GUI in a subprocess (same pattern as the XANES 2D launcher).
+
+## First-run setup
+
+Open the **PVs** tab and set the actual motor PVs for focal
+distance, pitch, and yaw. Defaults are placeholders (`32id:m5..m7`).
+Settings persist to `~/.autofocus/settings.json`.
+
+## Focus metric
+
+Laplacian variance of the co-registered overlap region:
+
+- Grab a reference frame at the start of each single-motor sweep.
+- After each motor step, grab a new frame and phase-correlate to the
+  reference to get the (dx, dy) shift.
+- Crop both frames to their common overlap; compute
+  `np.var(laplacian(frame))` on the overlap.
+
+Higher metric = sharper focus.

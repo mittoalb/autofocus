@@ -1,0 +1,2 @@
+[console_scripts]
+autofocus-gui = autofocus.gui:main

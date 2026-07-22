@@ -1,0 +1,5 @@
+numpy>=1.21
+PyQt5>=5.15
+pyqtgraph>=0.13
+pyepics>=3.5
+pvapy>=5.0
